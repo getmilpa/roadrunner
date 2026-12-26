@@ -9,9 +9,10 @@ description: Run a Milpa PSR-15 application under RoadRunner with per-request sc
 
 ## Core Pattern
 
-1. Wrap RoadRunner's PSR-7 worker using `Milpa\RoadRunner\CallableWorkerTransport` (or implement `WorkerTransportInterface`).
-2. Share one `Milpa\RequestScope\ScopeManager` with all worker-lived `ResettableInterface` collaborators.
-3. Run `Milpa\RoadRunner\RoadRunnerLoop::run()` from a dedicated RoadRunner worker script with `WorkerLoopConfig`.
+1. Create a Spiral PSR7Worker or a compatible object with `waitRequest()` and `respond()`.
+2. Call `Milpa\RoadRunner\RoadRunnerWorker::serve($worker, $handler, $responseFactory)` from a dedicated script and exit when it returns its `WorkerRunReport`.
+3. The default manager registers a handler that implements `ResettableInterface`. For additional stateful services, register all collaborators including the handler on one `Milpa\RequestScope\ScopeManager` and pass it as `scopes`. Pass `identityResolver`, `staleness` and `config` as needed.
+4. For custom wiring use `Psr7WorkerTransport` or `CallableWorkerTransport` with `RoadRunnerLoop`.
 
 ## Invariants
 

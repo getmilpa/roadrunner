@@ -55,6 +55,8 @@
                 "id": "roadrunner",
                 "title": "RoadRunner PSR-7 and PSR-15 persistent worker loop over milpa/request-scope with fail-closed staleness recycling",
                 "unlocks": [
+                    "Milpa\\RoadRunner\\RoadRunnerWorker",
+                    "Milpa\\RoadRunner\\Psr7WorkerTransport",
                     "Milpa\\RoadRunner\\RoadRunnerLoop",
                     "Milpa\\RoadRunner\\WorkerTransportInterface",
                     "Milpa\\RoadRunner\\CallableWorkerTransport",
@@ -67,7 +69,7 @@
                 "provides": [
                     "runtime.roadrunner-worker"
                 ],
-                "briefing": "Composer library milpa/roadrunner is installed and autoloaded (do NOT add to plugin requires; leaves classic and FrankenPHP entrypoints untouched). Run RoadRunner workers through Milpa\\RoadRunner\\RoadRunnerLoop($transport, $handler, $scopeManager, $responseFactory, $staleness, $identityResolver, $config) using CallableWorkerTransport around Spiral PSR7Worker or InMemoryWorkerTransport in tests. Every request runs inside milpa/request-scope with guaranteed finally teardown (zero cross-tenant leaks on exceptions), exits with WorkerStopReason::ScopeResetFailed on dirty teardown so RoadRunner recycles the PID, and matches FrankenPHP staleness semantics (307 reload when bootable, 503 fail-closed when boot fails).",
+                "briefing": "Composer autoloads milpa/roadrunner. Omit it from plugin requirements. In a dedicated worker script call Milpa\\RoadRunner\\RoadRunnerWorker::serve($worker, $handler, $responseFactory) with an optional Spiral PSR7Worker bridge, a PSR-15 handler and a PSR-17 factory. Psr7WorkerTransport connects the worker to RoadRunnerLoop. The default ScopeManager registers a resettable handler. Supply scopes, staleness, identityResolver and config as needed. Each request gets a fresh scope. Exit on return of WorkerRunReport, including WorkerStopReason::ScopeResetFailed. Stale kernels use 307 for a safe reload or 503 on boot failure. Keep classic and FrankenPHP entrypoints unchanged.",
                 "contracts": {
                     "runtime.roadrunner-worker": "Milpa\\RoadRunner\\RoadRunnerLoop"
                 }

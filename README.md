@@ -31,39 +31,36 @@ php bin/coa capabilities:enable roadrunner --sign
 
 ## Quick Start
 
-Create a dedicated opt-in entrypoint (for example `bin/rr-worker.php`) without modifying `public/index.php` or `public/worker.php`:
+Create a dedicated `bin/rr-worker.php` and point RoadRunner at that script.
+This example uses the optional packages `spiral/roadrunner-http` and
+`nyholm/psr7`. The application's `config/handler.php` returns a PSR-15 handler.
 
 ```php
-use Milpa\RequestScope\ScopeManager;
-use Milpa\RoadRunner\CallableWorkerTransport;
-use Milpa\RoadRunner\RoadRunnerLoop;
-use Milpa\RoadRunner\WorkerLoopConfig;
-
-$transport = new CallableWorkerTransport(
-    wait: static fn () => $psr7Worker->waitRequest(),
-    respond: static function ($response) use ($psr7Worker): void {
-        $psr7Worker->respond($response);
-    },
-    error: static function (string $message) use ($psr7Worker): void {
-        $psr7Worker->getWorker()->error($message);
-    },
-);
-
-$loop = new RoadRunnerLoop(
-    transport: $transport,
-    handler: $psr15Handler,
-    scopes: $scopeManager,
-    responseFactory: $psr17Factory,
-    config: new WorkerLoopConfig(maxRequests: 1000),
-);
-
-$report = $loop->run();
+require __DIR__ . '/../vendor/autoload.php';
+$handler = require __DIR__ . '/../config/handler.php';
+$factory = new \Nyholm\Psr7\Factory\Psr17Factory();
+$worker = new \Spiral\RoadRunner\Http\PSR7Worker(\Spiral\RoadRunner\Worker::create(), $factory, $factory, $factory);
+$report = \Milpa\RoadRunner\RoadRunnerWorker::serve($worker, $handler, $factory);
 ```
+
+The default `ScopeManager` registers a handler that implements
+`Milpa\RequestScope\ResettableInterface`. Keep request data in the active
+`RequestScope` or clear it in `reset()`. To manage all registrations yourself,
+pass `scopes: $scopeManager` with the handler and any stateful collaborators
+already registered. Use `identityResolver` to project trusted request
+attributes into a `ScopeIdentity`. The optional `staleness` and `config`
+parameters customize reloads and worker limits.
+
+Let the script exit when `serve()` returns its `WorkerRunReport`, especially
+after `ScopeResetFailed`. Custom transports can still use `RoadRunnerLoop`
+directly. Keep classic PHP and FrankenPHP entrypoints unchanged.
 
 ## Public API
 
 | Class or Interface | Role |
 | --- | --- |
+| `Milpa\RoadRunner\RoadRunnerWorker` | Start a worker with `serve($worker, $handler, $responseFactory)` and return its report |
+| `Milpa\RoadRunner\Psr7WorkerTransport` | Bridge a PSR-7 worker and its optional error channel |
 | `Milpa\RoadRunner\RoadRunnerLoop` | Persistent PSR-7/PSR-15 worker loop over `milpa/request-scope` |
 | `Milpa\RoadRunner\WorkerTransportInterface` | Transport contract (`waitRequest`, `respond`, `error`) |
 | `Milpa\RoadRunner\CallableWorkerTransport` | Thin callback bridge for Spiral's `PSR7Worker` or custom runtimes |
