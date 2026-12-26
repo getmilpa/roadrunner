@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/getmilpa/roadrunner/compare/v0.1.1...v0.2.0) (2026-12-26)
+
+
+### Features
+
+* serve PSR-15 handlers through an optional PSR-7 worker ([#8](https://github.com/getmilpa/roadrunner/issues/8)) ([c5d99b6](https://github.com/getmilpa/roadrunner/commit/c5d99b6c86b9183a304845e75b0297f8308d5420))
+
 ## [0.1.1](https://github.com/getmilpa/roadrunner/compare/v0.1.0...v0.1.1) (2026-12-19)
 
 ### Bug Fixes
